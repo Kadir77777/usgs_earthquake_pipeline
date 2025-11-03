@@ -1,0 +1,199 @@
+{
+  "name": "USGS Earthquakes → Clean CSV + Snapshot (v2)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "088d6e0e-b2a5-4eca-8e8f-1296b8ecc964",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 3,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_hour.geojson",
+        "options": {}
+      },
+      "id": "98c6e386-4090-4421-9ef1-1532dc87c450",
+      "name": "USGS HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nreturn data.features.map(f => ({\n  id: f.id,\n  magnitude: f.properties.mag,\n  place: f.properties.place,\n  time: new Date(f.properties.time).toISOString(),\n  updated: new Date(f.properties.updated).toISOString(),\n  url: f.properties.url,\n  detail: f.properties.detail,\n  felt: f.properties.felt,\n  cdi: f.properties.cdi,\n  mmi: f.properties.mmi,\n  alert: f.properties.alert,\n  status: f.properties.status,\n  tsunami: f.properties.tsunami,\n  sig: f.properties.sig,\n  net: f.properties.net,\n  code: f.properties.code,\n  ids: f.properties.ids,\n  sources: f.properties.sources,\n  types: f.properties.types,\n  nst: f.properties.nst,\n  dmin: f.properties.dmin,\n  rms: f.properties.rms,\n  gap: f.properties.gap,\n  magType: f.properties.magType,\n  type: f.properties.type,\n  title: f.properties.title,\n  longitude: f.geometry.coordinates[0],\n  latitude: f.geometry.coordinates[1],\n  depth: f.geometry.coordinates[2]\n}));"
+      },
+      "id": "894ba369-7fa9-4251-8c1c-564858d51919",
+      "name": "Flatten Features",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const json = JSON.stringify($input.first().json, null, 2);\nreturn { json: {}, binary: { data: Buffer.from(json, 'utf-8') } };"
+      },
+      "id": "31971769-4fc4-420b-a42a-dddd8a0e13ef",
+      "name": "JSON → Binary (raw)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "4c860c0b-61e9-4b7d-9238-19ca0e0fccd5",
+      "name": "To CSV (cleaned)",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "d3602ddf-6c18-4714-b011-0b17b239e9a9",
+      "name": "To CSV (store)",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "62c50f6f-4c6b-46a3-9e17-1961511c87ee",
+      "name": "Write cleaned.csv",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        672,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "0dc30033-1c66-4b1c-b8ac-4d9d243fc80e",
+      "name": "Write raw snapshot",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        448,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "fca71a93-1a34-4436-8507-320c5acceeb1",
+      "name": "Write data_store.csv (append)",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        672,
+        416
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "USGS HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Flatten Features",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "JSON → Binary (raw)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flatten Features": {
+      "main": [
+        [
+          {
+            "node": "To CSV (cleaned)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "To CSV (store)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "To CSV (cleaned)": {
+      "main": [
+        [
+          {
+            "node": "Write cleaned.csv",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSON → Binary (raw)": {
+      "main": [
+        [
+          {
+            "node": "Write raw snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "To CSV (store)": {
+      "main": [
+        [
+          {
+            "node": "Write data_store.csv (append)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4ed01c39-0774-4789-b36b-fe309def34f8",
+  "meta": {
+    "instanceId": "d3cd2fdf7cde320175a2293295c97ea6d1d969de004a824a5de600f4926bb2c5"
+  },
+  "id": "6Et2ds8BEPqpOHd7",
+  "tags": []
+}
